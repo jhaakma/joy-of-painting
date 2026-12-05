@@ -41,3 +41,7 @@ repo_path: F:/Games/_RELEASES/JoyOfPainting/master
 archive_path: F:/Games/_RELEASES/JoyOfPainting/JoyOfPainting.7z
 morrowind_path: C:/games/Morrowind installs/Vanilla+/Morrowind
 skip_archive_creation: true
+
+timestamps:
+  - path: TheJoyOfPainting.esp
+    timestamp: 1743301130
