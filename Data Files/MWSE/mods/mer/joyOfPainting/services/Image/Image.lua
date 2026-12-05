@@ -10,6 +10,8 @@
 ---@class JOP.Image
 ---@field screenshotPath string? The path to the intial screenshot, relative to Morrowind (so it should start with "Data Files")
 ---@field savedPaintingPath string The path to the full-res painting image
+---@field paintingTexture string Unique filename identifying this capture
+---@field artStyleId string Cache category for this capture
 ---@field paintingPath string? The path to the resized painting texture used in-game
 ---@field iconPath string? The icon of the painting
 ---@field framedIconPath string? The framed icon of the painting
@@ -27,6 +29,7 @@ local config = require("mer.joyOfPainting.config")
 local common = require("mer.joyOfPainting.common")
 local logger = common.createLogger("Image")
 local imageLib = include("imagelib")
+local HighResCache = require("mer.joyOfPainting.services.HighResCache")
 
 
 
@@ -101,11 +104,22 @@ function Image:createPaintingTexture(next)
 end
 
 function Image:createWallpaper(next)
+    self.savedPaintingPath = HighResCache.prepareCapture()
     local savedWidth, savedHeight = PaintService.getSavedPaintingDimensions(self)
     local image = imageLib.Image.fromPath(self.screenshotPath)
     image:trim(0)
     image:resizeHard(savedWidth, savedHeight)
     image:save(self.savedPaintingPath)
+    if next then next() end
+end
+
+function Image:cacheHighResolution(next)
+    -- The DDS and icon already exist. Cache failure must not interrupt gameplay.
+    HighResCache.store(self.savedPaintingPath, self.paintingTexture, self.artStyleId)
+    if lfs.attributes(self.savedPaintingPath) then
+        local ok, err = os.remove(self.savedPaintingPath)
+        if not ok then logger:warn("Cannot remove capture scratch file: %s", tostring(err)) end
+    end
     if next then next() end
 end
 

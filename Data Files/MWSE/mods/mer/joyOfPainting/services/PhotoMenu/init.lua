@@ -189,7 +189,9 @@ function PhotoMenu:getImageBuilder()
     local paintingTexture = getpaintingTexture()
     logger:debug("Painting name: %s", paintingTexture)
     local imageData = {
-        savedPaintingPath = "Data Files\\" .. PaintService.getSavedPaintingPath(self.artStyle),
+        savedPaintingPath = require("mer.joyOfPainting.services.HighResCache").getCapturePath(),
+        paintingTexture = paintingTexture,
+        artStyleId = self.artStyle.id,
         paintingPath = "Data Files\\" .. PaintService.getPaintingTexturePath(paintingTexture),
         canvasConfig = self.canvasConfig,
         iconSize = 32,
@@ -215,10 +217,6 @@ function PhotoMenu:getImageBuilder()
                     location = self.location
                 })
             end
-        end)
-        :registerStep("incrementSavedPaintingIndex", function()
-            logger:debug("Incrementing saved painting index")
-            PaintService.incrementSavedPaintingIndex(self.artStyle)
         end)
         :registerStep("usePaint", function()
             logger:debug("Using paint")
@@ -330,9 +328,9 @@ function PhotoMenu:capture()
         :calculateSubjectResults()
         :takeScreenshot()
         :createWallpaper()
-        :incrementSavedPaintingIndex()
         :createPaintingTexture()
         :createIcon()
+        :cacheHighResolution()
         :deleteScreenshot()
         :startPainting()
         :finish()

@@ -29,7 +29,10 @@ local CREDITS_LIST = {
     {
         text = "ImageLib by Greatness7",
         url = "https://next.nexusmods.com/profile/Greatness7/mods",
-    }
+    },
+    {
+        text = "Initial HTML export implementation by Glowbug Studios",
+    },
 }
 
 local function addSideBar(component)
@@ -42,7 +45,11 @@ local function addSideBar(component)
     end
     local creditsCategory = component.sidebar:createCategory("Credits")
     for _, credit in ipairs(CREDITS_LIST) do
-        creditsCategory:createHyperlink{ text = credit.text, url = credit.url }
+        if credit.url then
+            creditsCategory:createHyperlink{ text = credit.text, url = credit.url }
+        else
+            creditsCategory:createInfo{ text = credit.text }
+        end
     end
 end
 
@@ -75,12 +82,15 @@ local function registerMCM()
 
     page:createSlider{
         label = "Max Saved Paintings",
-        description = "Set the maximum number of full-resolution paintings of each art style saved to `Data Files/Textures/jop/saved/`. Once the maximum is reached, the oldest painting will be deleted to make room for the new one.",
+        description = "Maximum high-resolution originals kept per art style in Data Files/Textures/jop/saved/. New paintings replace ordinary originals first, then sketches least recently added to a sketchbook. Exports use the game texture when an original is unavailable.",
         min = 1,
         max = 500,
         step = 1,
         jump = 50,
         variable = mwse.mcm.createTableVariable{ id = "maxSavedPaintings", table = config.mcm },
+        callback = function()
+            require("mer.joyOfPainting.services.HighResCache").trim()
+        end,
     }
 
     page:createTextField{
