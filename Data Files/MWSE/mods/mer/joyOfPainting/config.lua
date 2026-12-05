@@ -124,7 +124,7 @@ config.easels = {}
 config.miscEasels = {}
 ---@type table<string, JOP.ArtStyle.data>
 config.artStyles = {}
----@type table<string, JOP.ArtStyle.control>
+---@type table<string, JOP.Control>
 config.controls = {}
 ---@type table<string, JOP.ArtStyle.colorPicker>
 config.colorPickers = {}

@@ -34,7 +34,7 @@ function OcclusionTester.new(e)
     this.viewportAspectResolution = e.viewportAspectResolution or 1.0
     this.viewportScale = e.viewportScale or 1.0
 
-    this.logger = e.logger or require("logging.logger").new{name="OcclusionTester"}
+    this.logger = e.logger or require("logging.logger").new{ItemInstance="OcclusionTester"}
 
     -- Rounds width and height to nearest power of two.
     local s = e.resolutionScale or 1.0
@@ -184,7 +184,7 @@ function OcclusionTester:dumpDebug(subjectId)
     if config.mcm.debugMeshes then
         self.logger:warn("Dumping debug image for %s", subjectId)
         local plane = tes3.loadMesh("jop\\debug_plane.nif")
-        plane.texturingProperty.maps[1].texture = self.pixelData:createSourceTexture()
+        plane.texturingProperty.baseMap.texture = self.pixelData:createSourceTexture()
         plane:saveBinary(string.format("data files\\meshes\\_debug\\%s.nif", subjectId))
     end
 end

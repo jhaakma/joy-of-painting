@@ -48,7 +48,7 @@ function UIHelper.addLabelToTooltip(params)
 end
 
 ---@class JOP.UIHelper.createNamePainting.params
----@field dataHolder table The table holding the paintingName field to update
+---@field dataHolder { paintingName: string } The table holding the paintingName field to update
 ---@field callback function? The function to call when the okay button is pressed
 ---@field setNameText string? The text to display on the rename button
 
@@ -61,7 +61,7 @@ function UIHelper.createNamePaintingField(parent, e)
             table = e.dataHolder
         },
         callback = function()
-            e.dataHolder.paintingName = string.trim(e.dataHolder.paintingName)
+            e.dataHolder.paintingName = e.dataHolder.paintingName:trim()
             if e.dataHolder.paintingName:len() > 31 then
                 tes3ui.showMessageMenu{
                     message = "Name too long. Max 22 characters.",

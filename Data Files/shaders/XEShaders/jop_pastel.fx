@@ -1,8 +1,9 @@
 #include "jop_gaussian.fx"
 #include "jop_common.fx"
 
-extern float canvas_strength = 0.2;
-extern float canvas_strength2 = 0.2;
+extern float canvas_strength = 0.1;
+extern float canvas_strength2 = 0.1;
+extern float canvas_strength3 = 0.1;
 extern float canvas_scale = 1.0;
 extern float grain_strength = 1.0;
 extern float grain_scale = 1.0;
@@ -18,6 +19,7 @@ texture tex2 < string src="jop/pastelOverlay.tga"; >;
 texture tex3 < string src="jop/pastelOverlay2.tga"; >;
 texture tex4 < string src="jop/grain.tga"; >;
 texture tex5 < string src="jop/perlinNoise.tga"; >;
+texture tex6 < string src="jop/pastelOverlay3.tga"; >;
 texture lastshader;
 texture lastpass;
 
@@ -26,6 +28,7 @@ sampler sLastPass = sampler_state { texture=<lastpass>; minfilter = linear; magf
 sampler sLutPastel = sampler_state { texture = <tex1>; addressu = wrap; addressv = wrap; magfilter = linear; minfilter = linear; mipfilter = NONE; };
 sampler sOverlay = sampler_state { texture = <tex2>; addressu = wrap; addressv = wrap; magfilter = linear; minfilter = linear; mipfilter = NONE; };
 sampler sOverlay2 = sampler_state { texture = <tex3>; addressu = wrap; addressv = wrap; magfilter = linear; minfilter = linear; mipfilter = NONE; };
+sampler sOverlayHorizontal = sampler_state { texture = <tex6>; addressu = wrap; addressv = wrap; magfilter = linear; minfilter = linear; mipfilter = NONE; };
 sampler sGrain = sampler_state { texture = <tex4>; addressu = wrap; addressv = wrap; magfilter = linear; minfilter = linear; mipfilter = NONE; };
 sampler2D sDistortionMap = sampler_state { texture=<tex5>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu=wrap; addressv = wrap;};
 
@@ -115,15 +118,31 @@ float4 main_overlay(float2 tex : TEXCOORD0) : COLOR
     float strength = canvas_strength *  saturate(0.3 + (getBrightness(image.rgb)));
     float2 distTex = distort(uv1, 0.1, sDistortionMap, 0);
     image.rgb = doOverlay(image.rgb, distTex, canvas_scale, strength, sOverlay);
+
+
+
     // apply the overlay on dark areas
     float2 uv2 = float2((tex.x) + sin(Time * 0.2 + 2) * 0.09, (tex.y) + cos(Time * 0.2 + 2) * 0.09);
     strength = canvas_strength2 * (1 - getBrightness(image.rgb));
     distTex = distort(uv2, 0.1, sDistortionMap, 20);
     image.rgb = doOverlay(image.rgb, distTex, grain_scale, strength, sOverlay2);
 
+
+
     // apply grain across the image
     image.rgb = overlay(image.rgb, tex2D(sGrain, tex).rgb, grain_strength * 0.1);
 
+
+
+    // Apply horizontal overlay to dark areas without distortion
+    strength = canvas_strength3 * (1 - getBrightness(image.rgb));
+    float4 horizontalOverlay = sampleCanvasAligned(tex, sOverlayHorizontal, false);
+    image.rgb = overlay(image.rgb, horizontalOverlay.rgb, strength);
+
+    // Rotate horizontal 90 degrees and apply to bright areas
+    strength = canvas_strength3 * saturate((getBrightness(image.rgb)));
+    float4 verticalOverlay = sampleCanvasAligned(tex, sOverlayHorizontal, true);
+    image.rgb = overlay(image.rgb, verticalOverlay.rgb, strength);
 
     return image;
 }

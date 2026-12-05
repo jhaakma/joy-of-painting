@@ -17,7 +17,7 @@ local recipes = {
         skillRequirements = {ashfall.bushcrafting.survivalTiers.novice},
         category = "Painting",
         soundType = "wood",
-        maxSteepness = 0.1,
+
     },
     {
         id = "jop_frame_w_01",
@@ -29,7 +29,7 @@ local recipes = {
         skillRequirements = {ashfall.bushcrafting.survivalTiers.novice},
         category = "Painting",
         soundType = "wood",
-        maxSteepness = 0.1,
+
     },
     {
         id = "jop_frame_t_01",
@@ -41,7 +41,7 @@ local recipes = {
         skillRequirements = {ashfall.bushcrafting.survivalTiers.novice},
         category = "Painting",
         soundType = "wood",
-        maxSteepness = 0.1,
+
     },
     {
         id = "jop_easel_01",
@@ -59,7 +59,7 @@ local recipes = {
         end,
         category = "Painting",
         soundType = "wood",
-        maxSteepness = 0.1,
+
         additionalMenuOptions = Easel.getActivationButtons(),
     },
     {
@@ -73,7 +73,7 @@ local recipes = {
         skillRequirements = {ashfall.bushcrafting.survivalTiers.expert},
         category = "Painting",
         soundType = "wood",
-        maxSteepness = 0.1,
+
         additionalMenuOptions = Easel.getActivationButtons(),
         destroyCallback = function(_recipe, e)
             local easel = Easel:new(e.reference)

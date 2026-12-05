@@ -1,8 +1,6 @@
 #include "jop_common.fx"
 
 
-// Aspect Ratio Shader
-extern float view_port_size = 0.8;
 texture lastshader;
 texture lastpass;
 sampler2D sLastShader = sampler_state { texture = <lastshader>; addressu = clamp; };

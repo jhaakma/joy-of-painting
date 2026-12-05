@@ -18,7 +18,7 @@ float4 main(float2 Tex : TEXCOORD0) : COLOR0 {
     float4 color = tex2D(sImage, Tex);
 
     // Sample the pencil texture
-    float4 hatch = sampleCanvasAligned(Tex, sHatch, aspectRatio);
+    float4 hatch = sampleCanvasAligned(Tex, sHatch);
     // Apply the pencil effect
     float4 result = saturate((color+0.1) / (1-hatch));
     // Clamping the result to avoid overflow

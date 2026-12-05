@@ -7,6 +7,7 @@ local common = require("mer.joyOfPainting.common")
 local config = require("mer.joyOfPainting.config")
 local logger = common.createLogger("Painting")
 local meshService = require("mer.joyOfPainting.services.MeshService")
+local PositioningConfig = include("CraftingFramework.components.PositioningConfig")
 --[[
     Painting class for managing any item that has a painting
 ]]
@@ -40,7 +41,7 @@ local meshService = require("mer.joyOfPainting.services.MeshService")
 ---@field reference tes3reference
 ---@field data JOP.Painting.data
 ---@field item JOP.tes3itemChildren
----@field dataHolder tes3itemData|tes3reference
+---@field dataHolder tes3itemData|tes3reference|nil
 local Painting = {
     classname = "Painting",
 }
@@ -146,9 +147,10 @@ function Painting:new(e)
         "Painting:new() requires either a reference or an item")
 
     painting.reference = e.reference
-    painting.item = e.item or e.reference.object
+    painting.item = e.item or e.reference.object --[[@as tes3item]]
     painting.dataHolder = e.itemData or e.reference
     painting.id = painting.item.id:lower()
+    ---@cast painting JOP.Painting
 
     local safeRef
     if e.reference then
@@ -265,7 +267,7 @@ function Painting:clearCanvas()
             }
             tes3.removeItem{
                 item = self.item.id,
-                itemData = self.dataHolder,
+                itemData = self.dataHolder --[[@as tes3itemData]],
                 count = 1,
                 reference = tes3.player,
                 playSound = false,

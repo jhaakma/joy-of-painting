@@ -1,7 +1,7 @@
 local common = {}
 
 common.config = require("mer.joyOfPainting.config")
-local MWSELogger = require("logging.logger")
+local CFLogger = require("CraftingFramework.components.logger")
 local CraftingFramework = require("CraftingFramework")
 
 local inspect = include("inspect")
@@ -13,11 +13,11 @@ common.inspect = function(root, any)
     return "[inspect not installed]"
 end
 
----@type table<string, mwseLogger>
+---@type table<string, CFLogger>
 common.loggers = {}
 
 function common.createLogger(serviceName)
-    local logger = MWSELogger.new{
+    local logger = CFLogger.new{
         name = string.format("JoyOfPainting - %s", serviceName),
         logLevel = common.config.mcm.logLevel,
         includeTimestamp = true,
@@ -128,7 +128,7 @@ end
 
 ---@class JOP.ItemInstanceParams
 ---@field reference? tes3reference
----@field item? tes3item
+---@field item? tes3item|tes3object
 ---@field itemData? tes3itemData
 ---@field ownerRef? tes3reference
 

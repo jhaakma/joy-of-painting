@@ -51,8 +51,9 @@ function NodeManager.cloneTextureProperty(node)
 end
 
 ---@param sceneNode niNode
+---@return niNode?
 function NodeManager.getCanvasAttachNode(sceneNode)
-    return sceneNode:getObjectByName(NodeManager.nodes.ATTACH_CANVAS)
+    return sceneNode:getObjectByName(NodeManager.nodes.ATTACH_CANVAS) --[[@as niNode?]]
 end
 
 ---@param node niNode

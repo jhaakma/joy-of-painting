@@ -28,7 +28,7 @@ Interop.Subject = require("mer.joyOfPainting.items.Subject")
 
 
 ---Check if the itemData is a painting
----@param item tes3item
+---@param item tes3item|tes3object
 ---@param itemData tes3itemData
 ---@param e JOP.Interop.paintingFilter
 local function isPainting(item, itemData, e)

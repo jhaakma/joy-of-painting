@@ -3,7 +3,15 @@
 **/
 
 //The aspect ratio of the canvas window
-extern float aspectRatio = 1.3;
+extern float aspectRatio = 1.0;
+//When true, the canvas window is rotated 90 degrees
+extern float isRotated;
+// Aspect Ratio Shader
+extern float view_port_size = 1.0;
+
+// Canvas target dimensions
+extern float canvas_width = 256.0;
+extern float canvas_height = 256.0;
 
 #define PI acos(-1)
 #define sky 1e6
@@ -385,6 +393,44 @@ float3 applyVibrance(float3 color, float vibrance)
     return color.rgb;
 }
 
+/**
+ * Calculate the prescale factor used for downsampling to canvas resolution.
+ * This should match the logic in jop_prescale.fx
+ * @return The scale factor (ratio of canvas pixels to viewport pixels)
+ */
+float getPrescaleFactor()
+{
+    // Use actual pixel dimensions (rcpres is reciprocal!)
+    float actual_screen_width = 1.0 / rcpres.x;
+    float actual_screen_height = 1.0 / rcpres.y;
+    float screenRatio = actual_screen_width / actual_screen_height;
+    float new_width;
+    float new_height;
+
+    // Check if the screen has a wider or taller aspect ratio than the given width and height
+    if (aspectRatio < screenRatio) {
+        new_width = 1;
+        new_height = 1 / (aspectRatio * screenRatio);
+    } else {
+        new_width = aspectRatio * screenRatio;
+        new_height = 1;
+    }
+
+    // Scale down so it doesn't take up the entire screen
+    new_width = new_width * view_port_size;
+    new_height = new_height * view_port_size;
+
+    // Calculate viewport dimensions in pixels
+    float viewport_width_px = new_width * actual_screen_width;
+    float viewport_height_px = new_height * actual_screen_height;
+
+    // Calculate uniform scale factor (minimum to ensure both dimensions fit)
+    float scale = min(canvas_width / viewport_width_px, canvas_height / viewport_height_px);
+
+    // Return reciprocal: if scale=0.5, blocks are 2x larger, so return 2.0
+    return 1.0 / scale;
+}
+
 // Helper for overlay channel blend
 float overlayChannel(float base, float blend)
 {
@@ -420,11 +466,9 @@ float3 overlay(float3 baseColor, float3 canvas, float blendStrength) {
 * This adjusts the sampling coordinates so the texture appears correctly within a centered canvas window.
 * @param tex The texture coordinates of the pixel (screen space).
 * @param image The texture sampler to sample from.
-* @param aspectRatio The aspect ratio of the canvas window.
-* @param doRotate If true, the canvas window is rotated 90 degrees.
 * @return The color of the pixel, or black (0,0,0,0) if outside canvas bounds.
 */
-float4 sampleCanvasAligned(float2 tex, sampler2D image, float aspectRatio, bool doRotate = false) : COLOR0
+float4 sampleCanvasAligned(float2 tex, sampler2D image, bool rotateImage = false) : COLOR0
 {
     // Calculate the aspect ratio of the screen
     float screenRatio = screen_width / screen_height;
@@ -440,7 +484,7 @@ float4 sampleCanvasAligned(float2 tex, sampler2D image, float aspectRatio, bool 
     }
 
     // Adjust for rotation
-    if (doRotate) {
+    if (isRotated) {
         float temp = new_width;
         new_width = new_height;
         new_height = temp;
@@ -452,7 +496,7 @@ float4 sampleCanvasAligned(float2 tex, sampler2D image, float aspectRatio, bool 
 
     // Adjust tex coordinates for rotation
     float2 texCentered = tex - float2(0.5, 0.5);
-    if (doRotate) {
+    if (isRotated) {
         texCentered = float2(texCentered.y, -texCentered.x);
     }
     float2 rotatedTex = texCentered + float2(0.5, 0.5);
@@ -466,6 +510,11 @@ float4 sampleCanvasAligned(float2 tex, sampler2D image, float aspectRatio, bool 
         mappedTex.x = (rotatedTex.x - newMin.x) / (newMax.x - newMin.x);
         mappedTex.y = (rotatedTex.y - newMin.y) / (newMax.y - newMin.y);
 
+        if (rotateImage) {
+            float temp = mappedTex.x;
+            mappedTex.x = mappedTex.y;
+            mappedTex.y = temp;
+        }
         float4 canvas = tex2D(image, mappedTex);
         return canvas; // Render pixel with mapped and rotated texture coordinates
     }

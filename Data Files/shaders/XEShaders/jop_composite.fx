@@ -6,9 +6,6 @@ extern float doBlackenImage = false;
 //Higher values replace more of the overlay image with the canvas image
 extern float compositeStrength = 0.0;
 
-
-//When true, the canvas window is rotated 90 degrees
-extern float isRotated;
 //The distance at which fog begins to obscure objects
 extern float fogDistance = 250;
 
@@ -32,7 +29,6 @@ extern float waterColorDistortion = 0.1;
 float maxDistance = 250-1;
 
 texture lastshader;
-texture lastpass;
 texture depthframe;
 
 //The composite texture, representing the canvas under the painting
@@ -42,33 +38,31 @@ texture tex2 < string src="jop/vignette/vig_sketch.tga"; >;
 texture tex3 < string src="jop/vignette/vig_char.tga"; >;
 texture tex4 < string src="jop/vignette/vig_water.tga"; >;
 texture tex5 < string src="jop/vignette/vig_oil.tga"; >;
-texture tex6 < string src="jop/perlinNoise.tga"; >;
+texture tex6 < string src="jop/vignette/vig_pastel.tga"; >;
 texture tex7 < string src="jop/pencil_tile.tga"; >;
+texture tex8 < string src="jop/perlinNoise.tga"; >;
 
 sampler2D sLastShader = sampler_state { texture = <lastshader>; addressu = clamp; };
-sampler2D sLastPass = sampler_state { texture = <lastpass>; addressu = clamp; addressv = clamp; magfilter = point; minfilter = point; };
 sampler2D sDepthFrame = sampler_state { texture=<depthframe>; addressu = clamp; addressv = clamp; magfilter = point; minfilter = point; };
 sampler2D sComposite = sampler_state { texture=<tex1>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu=wrap; addressv = wrap;};
 sampler2D sVignetteAlphaMask_1 = sampler_state { texture =<tex2>; addressu = clamp; addressv = clamp; magfilter = linear; minfilter = linear; mipfilter = linear; };
 sampler2D sVignetteAlphaMask_2 = sampler_state { texture =<tex3>; addressu = clamp; addressv = clamp; magfilter = linear; minfilter = linear; mipfilter = linear; };
 sampler2D sVignetteAlphaMask_3 = sampler_state { texture =<tex4>; addressu = clamp; addressv = clamp; magfilter = linear; minfilter = linear; mipfilter = linear; };
 sampler2D sVignetteAlphaMask_4 = sampler_state { texture =<tex5>; addressu = clamp; addressv = clamp; magfilter = linear; minfilter = linear; mipfilter = linear; };
-sampler2D sDistortionMap = sampler_state { texture=<tex6>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu=wrap; addressv = wrap;};
+sampler2D sVignetteAlphaMask_5 = sampler_state { texture =<tex6>; addressu = clamp; addressv = clamp; magfilter = linear; minfilter = linear; mipfilter = linear; };
 sampler2D sHatch = sampler_state { texture=<tex7>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu=wrap; addressv = wrap;};
+sampler2D sDistortionMap = sampler_state { texture=<tex8>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu=wrap; addressv = wrap;};
 
-//This takes composites the sLastShader onto the result of sLastPass.
-//It renders the sLastShader transparent based on brightness and the compositeStrength.
-//At 0 compositeStrength, the sLastShader is invisible.
-//At 1 compositeStrength, the sLastShader is fully visible.
+
 float4 composite(float2 tex : TEXCOORD0) : COLOR0
 {
     float4 image = tex2D(sLastShader, tex);
-    float4 canvas = sampleCanvasAligned(tex, sComposite, aspectRatio, isRotated);
-    float4 alphaMask_1 = sampleCanvasAligned(tex, sVignetteAlphaMask_1, aspectRatio);
-    float4 alphaMask_2 = sampleCanvasAligned(tex, sVignetteAlphaMask_2, aspectRatio);
-    float4 alphaMask_3 = sampleCanvasAligned(tex, sVignetteAlphaMask_3, aspectRatio);
-    float4 alphaMask_4 = sampleCanvasAligned(tex, sVignetteAlphaMask_4, aspectRatio);
-    float4 alphaMask_5 = sampleCanvasAligned(tex, sHatch, aspectRatio);
+    float4 canvas = sampleCanvasAligned(tex, sComposite, false);
+    float4 alphaMask_1 = sampleCanvasAligned(tex, sVignetteAlphaMask_1, isRotated);
+    float4 alphaMask_2 = sampleCanvasAligned(tex, sVignetteAlphaMask_2, isRotated);
+    float4 alphaMask_3 = sampleCanvasAligned(tex, sVignetteAlphaMask_3, isRotated);
+    float4 alphaMask_4 = sampleCanvasAligned(tex, sVignetteAlphaMask_4, isRotated);
+    float4 alphaMask_5 = sampleCanvasAligned(tex, sVignetteAlphaMask_5, isRotated);
 
 
     float brightness = getLuminosity(image.rgb);
@@ -83,7 +77,7 @@ float4 composite(float2 tex : TEXCOORD0) : COLOR0
 
     if (hatchStrength > 0) {
         float2 hatchUV = tex;
-        float4 hatch = sampleCanvasAligned(hatchUV, sHatch, aspectRatio);
+        float4 hatch = sampleCanvasAligned(hatchUV, sHatch, isRotated);
         canvasStrength = lerp(canvasStrength, 1.0, hatch.r * smoothstep(-0.5, 1.0, brightness) );
     }
 
@@ -106,6 +100,7 @@ float4 composite(float2 tex : TEXCOORD0) : COLOR0
     float distance_exp = pow(fogDistance, 2);
     float maxDistance_exp = pow(maxDistance, 2);
     float transitionD = 100 + fogDistance * 10;
+
     image = lerp(image, canvas, ( smoothstep(distance_exp, distance_exp + transitionD , depth ) * ( step(distance_exp, maxDistance_exp) )) );
 
 

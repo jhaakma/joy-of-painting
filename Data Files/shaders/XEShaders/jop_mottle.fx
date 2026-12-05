@@ -1,5 +1,5 @@
 #include "jop_common.fx"
-extern float canvas_strength = 0.3;
+extern float canvas_strength = 0.2;
 extern float scale = 1.0;
 extern float speed = 0.3;
 
@@ -54,7 +54,7 @@ float4 main(float2 tex : TEXCOORD0) : COLOR0
 
 
 
-technique T0 < string MGEinterface = "MGE XE 0"; string category = "final"; int priorityAdjust = 159;>
+technique T0 < string MGEinterface = "MGE XE 0"; string category = "final"; int priorityAdjust = 161;>
 {
     pass a { PixelShader = compile ps_3_0 main(); }
 }

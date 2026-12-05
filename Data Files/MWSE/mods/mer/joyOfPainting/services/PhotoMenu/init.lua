@@ -30,6 +30,7 @@ local alwaysOnShaders
 ---@class JOP.PhotoMenu.newParams
 ---@field artStyle JOP.ArtStyle.data
 ---@field getCanvasConfig fun():JOP.Canvas
+---@field existingPaintingTexture string? If provided, use this painting texture as the base canvas instead of blank canvas
 ---@field doRotate? function
 ---@field captureCallback? function
 ---@field closeCallback? function
@@ -147,10 +148,36 @@ function PhotoMenu:new(photoMenuParams)
         end
     end
 
-    local canvasTexPath = common.getCanvasTexture(o.canvasConfig.canvasTexture)
-    logger:debug("Creating composite texture link from %s to %s", canvasTexPath, compositeTexPath)
+    -- Use existing painting texture as base if provided, otherwise use blank canvas
+    local baseTexturePath
+    if o.existingPaintingTexture then
+        baseTexturePath = "Data Files\\" .. PaintService.getPaintingTexturePath(o.existingPaintingTexture)
+        logger:debug("Painting over existing texture: %s", baseTexturePath)
 
-    ImageLib.Image.fromPath(canvasTexPath):save(compositeTexPath)
+        -- Load the existing painting texture
+        local paintingImage = ImageLib.Image.fromPath(baseTexturePath)
+
+        -- If the canvas has a baseRotation, we need to counter-rotate the existing painting
+        -- because the shader will apply rotation based on the canvas orientation.
+        -- The painting texture is already in the correct orientation, so we rotate it
+        -- backwards so that when the shader rotates it forward, it ends up correct.
+        if o.canvasConfig.baseRotation and o.canvasConfig.baseRotation > 0 then
+            local counterRotations = math.floor((360 - o.canvasConfig.baseRotation) / 90)
+            logger:debug("Counter-rotating existing painting %d times (canvas baseRotation=%d)",
+                counterRotations, o.canvasConfig.baseRotation)
+            for _ = 1, counterRotations do
+                paintingImage:rotate90()
+            end
+        end
+
+        paintingImage:save(compositeTexPath)
+    else
+        baseTexturePath = common.getCanvasTexture(o.canvasConfig.canvasTexture)
+        logger:debug("Using blank canvas texture: %s", baseTexturePath)
+        ImageLib.Image.fromPath(baseTexturePath):save(compositeTexPath)
+    end
+    logger:debug("Creating composite texture from %s to %s", baseTexturePath, compositeTexPath)
+
     --reload the composite shader
     ShaderService.reload("jop_composite")
 
@@ -366,22 +393,9 @@ function PhotoMenu:createHeader(parent)
 end
 
 
----@param control JOP.ArtStyle.control
+---@param control JOP.Control
 function PhotoMenu:setShaderValue(control)
-    local canvasConfig = self.canvasConfig
-    local shaderValue
-    if control.calculate then
-        local paintingSkill = SkillService.getPaintingSkillLevel()
-        local effectiveSkill = self.detailLevel or paintingSkill
-        shaderValue = control.calculate(effectiveSkill, self.artStyle, canvasConfig)
-    else
-        local sliderMin = control.sliderMin or 0
-        local sliderMax = control.sliderMax or 100
-        shaderValue = math.remap(config.persistent[control.id], sliderMin, sliderMax, control.shaderMin, control.shaderMax)
-    end
-
-    logger:debug("Setting %s to %s", control.id, shaderValue)
-    ShaderService.setUniform(control.shader, control.uniform, shaderValue)
+    control:setShaderValue(self)
 end
 
 --[[
@@ -416,32 +430,16 @@ function PhotoMenu:createSkillSlider(parent)
     end
 end
 
----@param parent any
----@param control JOP.ArtStyle.control
+---@param parent tes3uiElement
+---@param control JOP.Control
 function PhotoMenu:createControlSlider(parent, control)
-    logger:debug("Creating slider for %s", control.id)
-    config.persistent[control.id] = config.persistent[control.id] or control.sliderDefault
-
-    local sliderMin = control.sliderMin or 0
-    local sliderMax = control.sliderMax or 100
-
-    local slider = mwse.mcm.createSlider(parent, {
-        label = control.name .. ": %s",
-        current = control.sliderDefault,
-        min = sliderMin,
-        max = sliderMax,
-        step = 1,
-        jump = math.ceil(sliderMax / 10),
-        variable = mwse.mcm.createTableVariable {
-            id = control.id,
-            table = config.persistent
-        }
-    })
-    self.controlSliders = self.controlSliders or {}
-    table.insert(self.controlSliders, slider)
-    slider.callback = function()
-        self:setShaderValue(control)
+    logger:debug("Creating UI for control %s", control.id)
+    local uiElement = control:createUI(parent, self)
+    if uiElement then
+        self.controlSliders = self.controlSliders or {}
+        table.insert(self.controlSliders, uiElement)
     end
+    return uiElement
 end
 
 function PhotoMenu:getControlsBlock()
@@ -514,15 +512,13 @@ function PhotoMenu:createShaderControls(parent)
     self:createSkillSlider(controlsBlock)
     if self.controls then
         logger:debug("Creating shader controls")
-        local controls = self.controls
-        for _, controlName in ipairs(controls) do
-            local control = config.controls[controlName]
+        for _, controlId in ipairs(self.controls) do
+            local control = config.controls[controlId]
             if not control then
-                logger:error("Control %s not found", controlName)
+                logger:error("Control %s not found", controlId)
             else
-                if not control.calculate then
-                    self:createControlSlider(controlsBlock, control)
-                end
+                logger:debug("Creating UI for control %s", control.id)
+                self:createControlSlider(controlsBlock, control)
                 self:setShaderValue(control)
             end
         end
@@ -547,6 +543,10 @@ function PhotoMenu:createRotateButton(parent)
         return
     end
     if not self.canvasConfig.rotatedId then
+        return
+    end
+    -- Disable rotation when painting over existing painting
+    if self.existingPaintingTexture then
         return
     end
     logger:debug("Creating rotate button")
@@ -580,9 +580,10 @@ function PhotoMenu:resetControls()
     end
     for _, controlId in pairs(self.controls) do
         local control = config.controls[controlId]
-        if not control.calculate then
-            logger:debug("Control %s for shader %s", control.id, control.shader )
-            config.persistent[control.id] = control.sliderDefault
+        -- Only reset SliderControls (CalculatedControls don't have user-set values)
+        if control and control.classname == "SliderControl" then
+            logger:debug("Resetting slider control %s for shader %s", control.id, control.shader)
+            config.persistent[control.id] = control.defaultValue or control.sliderDefault
             self:setShaderValue(control)
         end
     end
@@ -672,18 +673,6 @@ function PhotoMenu:createHelpText(parent)
     end
 end
 
-function PhotoMenu:setAspectRatio()
-    local frameSize = config.frameSizes[self.canvasConfig.frameSize]
-    if not frameSize then
-        logger:error("Frame Size '%s' is not registered.", self.canvasConfig.frameSize)
-        return
-    end
-    ShaderService.setUniform(
-        config.shaders.window.shaderId,
-        "aspectRatio",
-        frameSize.aspectRatio
-    )
-end
 
 function PhotoMenu:initMGESettings()
     --ZOOM
@@ -709,6 +698,12 @@ function PhotoMenu:enableShaders()
     for _, shader in ipairs(self.shaders) do
         logger:debug("- shader: %s", shader.shaderId)
         ShaderService.enable(shader.shaderId)
+        local isRotated = self.canvasConfig.baseRotation == 90 and 1 or 0
+        local apsectRatio =  PaintService.getAspectRatio(self.canvasConfig)
+        ShaderService.setUniform(shader.shaderId, "isRotated", isRotated)
+        ShaderService.setUniform(shader.shaderId, "aspectRatio", apsectRatio)
+        ShaderService.setUniform(shader.shaderId, "canvas_width", self.canvasConfig.textureWidth * 2)
+        ShaderService.setUniform(shader.shaderId, "canvas_height", self.canvasConfig.textureHeight * 2)
     end
     for shaderId in pairs(config.excludedShaders) do
         local shader = mgeShadersConfig.find{name=shaderId}
@@ -846,7 +841,6 @@ function PhotoMenu:open()
     self.zoomSlider = ZoomSlider:new(self)
     self:initMGESettings()
     self:createMenu()
-    self:setAspectRatio()
     self:enableShaders()
     self:registerIOEvents()
     self:resetControls()
@@ -863,10 +857,7 @@ end
 function PhotoMenu:resetControlDefaults()
     for _, controlId in pairs(self.controls) do
         local control = config.controls[controlId]
-        if control.defaultValue then
-            logger:debug("Resetting %s to %s", control.id, control.defaultValue)
-            ShaderService.setUniform(control.shader, control.uniform, control.defaultValue)
-        end
+        control:reset()
     end
 end
 

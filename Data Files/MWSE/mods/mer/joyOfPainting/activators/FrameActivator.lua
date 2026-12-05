@@ -159,8 +159,7 @@ local function activate(e)
                     local ref = safeRef:getObject()
                     common.positioner{
                         reference = ref,
-                        pinToWall = true,
-                        placementSetting = "free",
+                        placementSetting = "wall",
                         blockToggle = true
                     }
                 end,

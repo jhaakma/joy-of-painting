@@ -33,8 +33,11 @@ local function inventoryPaint(painting, artStyle)
                     photoMenu.painting = painting
                 end,
                 closeCallback = function()
-                    --clear painting data from paper
-                    painting:clearData()
+                    -- Only clear temporary data if capture was started but not finished
+                    if painting.data.paintingTexture and not painting.data.paintingId then
+                        logger:debug("Clearing incomplete painting data from inventory")
+                        painting:clearData()
+                    end
                 end,
                 finalCallback = function(e)
                     logger:debug("Creating new object for painting %s", e.paintingName)
@@ -116,8 +119,12 @@ local function paperPaint(painting, artStyle)
                     painting:cleanCanvas()
                 end,
                 closeCallback = function()
-                    --clear painting data from paper
-                    painting:clearData()
+                    -- Only clear temporary data if capture was started but not finished
+                    -- Don't clear for blank canvases as they need to remain recognizable
+                    if painting.data.paintingTexture and not painting.data.paintingId then
+                        logger:debug("Clearing incomplete painting data")
+                        painting:clearData()
+                    end
                 end,
                 finalCallback = function(e)
                     logger:debug("Creating new object for painting %s", e.paintingName)
@@ -157,8 +164,10 @@ local function paperPaint(painting, artStyle)
     end
 end
 
+
 ---@param e equipEventData
 local function equip(e)
+    logger:debug("Equip event for item: %s", e.item.id)
     local painting = Painting:new{
         item = e.item,
         itemData = e.itemData,
@@ -169,12 +178,17 @@ local function equip(e)
             {
                 text = "Draw",
                 callback = function()
+                    -- Recreate painting object to ensure fresh data
+                    local currentPainting = Painting:new{
+                        item = e.item,
+                        itemData = e.itemData,
+                    }
                     local buttons = {}
                     for _, artStyleData in pairs(config.artStyles) do
                         local artStyle = ArtStyle:new(artStyleData)
                         if not artStyle.requiresEasel then
                             table.insert(buttons, artStyle:getButton(function()
-                                inventoryPaint(painting, artStyle)
+                                inventoryPaint(currentPainting, artStyle)
                             end))
                         end
                     end
@@ -203,6 +217,7 @@ end
 ---@param e activateEventData
 local function activate(e)
     if tes3ui.menuMode() then return end
+    logger:debug("Activate event for reference: %s", e.target.object.name)
     local painting = Painting:new{
         reference = e.target,
     }

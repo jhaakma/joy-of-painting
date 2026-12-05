@@ -17,18 +17,6 @@ local CraftingFramework = require("CraftingFramework")
 ---@field name string The name of the color picker (shown in menu)
 ---@field defaultValue mwseColorTable The default value for the color picker
 
----@class JOP.ArtStyle.control
----@field id string The id of the control
----@field uniform string the name of the external variable in the shader being manipulated
----@field shader string The shader to use for this control
----@field name? string The name of the control (shown in menu)
----@field sliderDefault? number The default value for the slider
----@field sliderMin? number The minimum value for the slider
----@field sliderMax? number The maximum value for the slider
----@field shaderMin? number The minimum value for the shader variable
----@field shaderMax? number The maximum value for the shader variable
----@field defaultValue? number If set, this value will be reset when the photomenu is closed
----@field calculate? fun(skillLevel: number, artStyle: JOP.ArtStyle, canvas: JOP.Canvas): number A function that returns the value to be used for the shader variable
 
 ---@class JOP.ArtStyle.data
 ---@field id string The id of the art style
@@ -68,15 +56,7 @@ function ArtStyle.registerArtStyle(e)
     config.artStyles[e.id] = e
 end
 
----@param e JOP.ArtStyle.control
-function ArtStyle.registerControl(e)
-    logger:assert(type(e.id) == "string", "id must be a string")
-    logger:assert(type(e.shader) == "string", "shader must be a string")
-    -- logger:assert(type(e.name) == "string", "name must be a string")
-    -- logger:assert(type(e.sliderDefault) == "number", "sliderDefault must be a number")
-    logger:debug("Registering control %s", e.id)
-    config.controls[e.id] = table.copy(e, {})
-end
+
 
 ---@param e JOP.ArtStyle.colorPicker
 function ArtStyle.registerColorPicker(e)
@@ -116,7 +96,7 @@ function ArtStyle:new(data)
     if artStyle.paintType.brushType then
         artStyle.brushType = config.brushTypes[artStyle.paintType.brushType]
     end
-    return artStyle
+    return artStyle --[[@as JOP.ArtStyle]]
 end
 
 function ArtStyle:isValidBrush(id)

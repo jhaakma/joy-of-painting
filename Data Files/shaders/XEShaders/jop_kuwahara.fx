@@ -49,7 +49,7 @@ Region calcRegion(float2 uv, int xStart, int xEnd, int yStart, int yEnd)
             float within_kernel = step(length(float2(x, y)), effectiveRadius);
             if (within_kernel == 1) {
                 float2 offset = float2(rcpres.x * x * radius, rcpres.y * y * radius);
-                float3 tex = tex2D(sLastShader, uv + offset);
+                float3 tex = tex2D(sLastPass, uv + offset);
 
                 float weight = kernelRad7[x + KERNEL_RADIUS][y + KERNEL_RADIUS];
                 sum += tex * weight;
@@ -100,7 +100,7 @@ float4 paint(float2 tex : TEXCOORD0) : COLOR
 float4 main_blurH(float2 tex : TEXCOORD0) : COLOR
 {
     float2 texelSize = rcpres; // e.g. (1.0 / screenWidth, 1.0 / screenHeight)
-    float3 blurredH = GaussianBlurH(tex, sLastPass, blur_strength, texelSize);
+    float3 blurredH = GaussianBlurH(tex, sLastShader, blur_strength, texelSize);
     return float4(blurredH, 1);
 }
 
@@ -115,7 +115,7 @@ float4 main_blurV(float2 tex : TEXCOORD0) : COLOR
 
 technique T0 < string MGEinterface = "MGE XE 0"; string category = "final"; int priorityAdjust = 68;   >
 {
-    pass { PixelShader = compile ps_3_0 paint(); }
     pass { PixelShader = compile ps_3_0 main_blurH(); }
     pass { PixelShader = compile ps_3_0 main_blurV(); }
+    pass { PixelShader = compile ps_3_0 paint(); }
 }

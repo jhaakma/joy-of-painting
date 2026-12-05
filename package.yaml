@@ -31,6 +31,8 @@ data_files:
   - shaders/XEshaders/jop_vignette.fx
   - shaders/XEshaders/jop_watercolor.fx
   - shaders/XEshaders/jop_window.fx
+  - shaders/XEshaders/jop_prescale.fx
+  - shaders/XEshaders/jop_dog_.fx
   - TheJoyOfPainting.esp
   - The Joy of Painting-metadata.toml
   - MWSE/lib/imagelib.dll

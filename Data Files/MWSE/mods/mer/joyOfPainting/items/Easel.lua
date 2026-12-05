@@ -268,6 +268,68 @@ function Easel:paint(artStyle)
     end
 end
 
+---Paint over an existing painting
+---@param artStyle string
+function Easel:paintOver(artStyle)
+    self.reference.sceneNode.appCulled = true
+    assert(self:getCanvasConfig(), "No canvas config found for canvas " .. self.data.canvasId)
+    if self:getCanvasConfig() then
+        local existingTexture = self.data.paintingTexture
+        if not existingTexture then
+            logger:error("No existing painting texture found")
+            return
+        end
+        timer.delayOneFrame(function()
+            self:addContainerRefToInventory()
+            PhotoMenu:new{
+                getCanvasConfig = function()
+                    return self:getCanvasConfig()
+                end,
+                existingPaintingTexture = existingTexture,
+                artStyle = config.artStyles[artStyle],
+                doRotate = function(_)
+                    self:rotateCanvas()
+                end,
+                captureCallback = function(e)
+                    --set paintingTexture before creating object
+                    self.data.subjects = e.subjects
+                    self.data.paintingTexture = e.paintingTexture
+                    self.data.location = e.location
+                    self.painting:doPaintAnim()
+                    self.reference.sceneNode.appCulled = false
+                end,
+                closeCallback = function()
+                    self.reference.sceneNode.appCulled = false
+                    self:removeContainerRefFromInventory()
+                end,
+                cancelCallback = function()
+                    logger:debug("Cancelling paint over")
+                    tes3.messageBox("You abandon painting over the canvas.")
+                    self:removeContainerRefFromInventory()
+                end,
+                finalCallback = function(e)
+                    logger:debug("Painting over with new name: %s", e.paintingName)
+                    self.data.artStyle = artStyle
+                    local newPaintingObject = self.painting:createPaintingObject()
+                    self.data.paintingId = newPaintingObject.id
+                    self.data.canvasId = self.data.canvasId
+                    self.data.paintingName = e.paintingName
+                    self.painting:doVisuals()
+                    tes3.messageBox("Successfully painted over %s", newPaintingObject.name)
+                    --assert all canvas fields are filled in
+                    for _, field in ipairs(Painting.canvasFields) do
+                        assert(self.data[field] ~= nil, string.format("Missing field %s", field))
+                    end
+                    self:removeContainerRefFromInventory()
+                end
+            }:open()
+        end)
+    else
+        logger:error("No canvas data found for %s", self.data.canvasId)
+        return
+    end
+end
+
 function Easel:rotateCanvas()
     local rotatedId = self.painting:getRotatedId()
     if not rotatedId then
@@ -571,6 +633,49 @@ function Easel.getActivationButtons()
                     text = "Attach a canvas to the easel first."
                 elseif easel:hasPainting() then
                     text = "The easel already has a painting."
+                end
+                return {
+                    text = text
+                }
+            end
+        },
+        {
+            text = "Paint Over",
+            callback = function(e)
+                local easel = Easel:new(e.reference)
+                if not easel then return end
+
+                local buttons = {}
+                for _, artStyleData in pairs(config.artStyles) do
+                    local artStyle = ArtStyle:new(artStyleData)
+                    table.insert(buttons, artStyle:getButton(
+                        function() Easel:new(e.reference):paintOver(artStyle.id) end,
+                        easel
+                    ))
+                end
+                tes3ui.showMessageMenu{
+                    text = "Select Art Style",
+                    buttons = buttons,
+                    cancels = true
+                }
+            end,
+            enableRequirements = function(e)
+                local easel = Easel:new(e.reference)
+                return easel and easel:hasCanvas() and easel:hasPainting()
+            end,
+            showRequirements = function(e)
+                local easel = Easel:new(e.reference)
+                return easel and easel:isOpen()
+            end,
+            tooltipDisabled = function(e)
+                local easel = Easel:new(e.reference)
+                local text = ""
+                if not easel then
+                    text = "This is not an easel."
+                elseif not easel:hasCanvas() then
+                    text = "Attach a canvas to the easel first."
+                elseif not easel:hasPainting() then
+                    text = "There is no painting to paint over."
                 end
                 return {
                     text = text

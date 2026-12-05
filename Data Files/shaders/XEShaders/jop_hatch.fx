@@ -7,7 +7,7 @@ extern float distortionStrength = 0.05; // Adjust this to change the strength of
 extern float fogDistance = 100000;
 
 extern float hatchStrength = 4.0;
-extern float hatchSize = 0.1;
+extern float hatchSize = 0.15;
 
 texture lastshader;
 texture lastpass;
